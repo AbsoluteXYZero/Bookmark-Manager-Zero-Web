@@ -8065,7 +8065,13 @@ function setShareStatus(kind, stage, reason, actions = [], details = []) {
   // The status line is at the end of the form. Save is always in view, so the
   // status can be out of view, and the save would look like it did nothing.
   const needsAttention = shareFlow.saveRequested || actions.length > 0;
-  if (needsAttention) el.scrollIntoView({ block: 'nearest' });
+  if (needsAttention) scrollToShareStatus();
+}
+
+/* [ZeroLabs] 2026-12-21 6:04 PM - added: smooth scroll to the status line */
+function scrollToShareStatus() {
+  const el = document.getElementById('addBookmarkStatus');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function clearShareStatus() {
@@ -8521,7 +8527,7 @@ async function saveSharedBookmark(title, url, parentId) {
 
   /* [ZeroLabs] 2026-12-21 5:20 PM - added: show the current sync status */
   shareFlow.saveRequested = true;
-  document.getElementById('addBookmarkStatus')?.scrollIntoView({ block: 'nearest' });
+  scrollToShareStatus();
 
   try {
     // Wait for the background pull before touching the tree
