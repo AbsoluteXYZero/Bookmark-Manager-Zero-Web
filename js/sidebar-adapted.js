@@ -6701,6 +6701,23 @@ function renderFolderTree(selectElement, panel, options = {}) {
 
   drawFolderTree(selectElement, panel, options);
   updateFolderPickerSaveButton(panel);
+
+  /* [ZeroLabs] 2026-12-21 5:40 PM - added: open at the picked folder */
+  // The dialogs draw the box while they are still hidden, and a hidden box
+  // cannot scroll. The next frame comes after the dialog is shown.
+  requestAnimationFrame(() => scrollPickedFolderToTop(panel));
+}
+
+/* [ZeroLabs] 2026-12-21 5:40 PM - added: picked folder is the first visible row */
+// Only the box scrolls. The folder order never changes. Near the end of the
+// list the box stops at its end, so the row can sit lower than the top.
+function scrollPickedFolderToTop(panel) {
+  const pickedRow = panel.querySelector('.folder-tree-row.selected');
+  if (!pickedRow) return;
+
+  const topPadding = parseFloat(getComputedStyle(panel).paddingTop) || 0;
+  const visibleTop = panel.getBoundingClientRect().top + panel.clientTop + topPadding;
+  panel.scrollTop += pickedRow.getBoundingClientRect().top - visibleTop;
 }
 
 /* [ZeroLabs] 2026-11-17 5:32 PM - added: remember tree or search mode, and grey out Save with no pick */
@@ -6774,15 +6791,7 @@ function updateFolderPickerSaveButton(panel) {
 
   button.classList.add('folder-picker-save');
   const shareBlocked = button.dataset.shareBlocked === 'true';
-  setSaveButtonDisabled(button, !state.selectElement.value || shareBlocked);
-}
-
-/* [ZeroLabs] 2026-12-21 5:20 PM - added: title bar Save follows bottom Save */
-function setSaveButtonDisabled(button, disabled) {
-  button.disabled = disabled;
-
-  const headerButton = document.querySelector(`[data-mirrors-save="${button.id}"]`);
-  if (headerButton) headerButton.disabled = disabled;
+  button.disabled = !state.selectElement.value || shareBlocked;
 }
 
 /* [ZeroLabs] 2026-11-17 5:32 PM - added: website only, pick or redraw from outside the picker */
@@ -6808,10 +6817,8 @@ async function selectFolderInPicker(panel, folderId) {
       await expandMoveTreeTo(folderId);
     }
     drawFolderTree(state.selectElement, panel, state.options);
-    const selectedRow = panel.querySelector('.folder-tree-row.selected');
-    if (selectedRow) {
-      selectedRow.scrollIntoView({ block: 'nearest' });
-    }
+    // [ZeroLabs] 2026-12-21 5:40 PM - edited: picked folder goes to the top
+    scrollPickedFolderToTop(panel);
   }
 
   updateFolderPickerSaveButton(panel);
@@ -7026,6 +7033,8 @@ function setupFolderSearchToggle(panel) {
     if (!stillCurrent) return;
 
     drawFolderTree(state.selectElement, panel, state.options);
+    // [ZeroLabs] 2026-12-21 5:40 PM - added: back from search, show the pick
+    scrollPickedFolderToTop(panel);
   });
 }
 
@@ -8052,8 +8061,8 @@ function setShareStatus(kind, stage, reason, actions = [], details = []) {
   actionsEl.style.display = actions.length ? '' : 'none';
 
   /* [ZeroLabs] 2026-12-21 5:20 PM - added: scroll to save results and choices */
-  // The status line is at the bottom of the window. After a tap on the title
-  // bar Save it can be out of view, and the save would look like it did nothing.
+  // The status line is at the end of the form. Save is always in view, so the
+  // status can be out of view, and the save would look like it did nothing.
   const needsAttention = shareFlow.saveRequested || actions.length > 0;
   if (needsAttention) el.scrollIntoView({ block: 'nearest' });
 }
@@ -8084,7 +8093,7 @@ function setShareSaveEnabled(enabled) {
   saveBtn.dataset.shareBlocked = enabled ? 'false' : 'true';
   const folderSelect = document.getElementById('newBookmarkFolder');
   const hasPick = Boolean(folderSelect && folderSelect.value);
-  setSaveButtonDisabled(saveBtn, !enabled || !hasPick);
+  saveBtn.disabled = !enabled || !hasPick;
 }
 
 // Turn a thrown value into something worth showing the user
@@ -12211,8 +12220,6 @@ function setupEventListeners() {
   addBookmarkModalClose.addEventListener('click', closeAddBookmarkModal);
   addBookmarkModalCancel.addEventListener('click', closeAddBookmarkModal);
   addBookmarkModalSave.addEventListener('click', saveNewBookmark);
-  /* [ZeroLabs] 2026-12-21 5:20 PM - added: title bar Save, same action */
-  document.getElementById('addBookmarkModalHeaderSave').addEventListener('click', saveNewBookmark);
   addBookmarkModalOverlay.addEventListener('click', closeAddBookmarkModal);
 
   addBookmarkModal.addEventListener('keydown', (e) => {

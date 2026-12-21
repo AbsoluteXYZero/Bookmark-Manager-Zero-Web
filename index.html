@@ -3208,35 +3208,58 @@
       display: block;
     }
 
-    /* Title shares the bar with the logo and the close button, so it scales
-       down with the window instead of wrapping or being cut off */
-    .share-mode .modal-header h3 {
-      flex: 1;
-      min-width: 0;
-      white-space: nowrap;
-      font-size: clamp(12px, 4.4vw, 18px);
-    }
-    .share-mode .modal-close {
-      flex-shrink: 0;
-    }
-
-    /* [ZeroLabs] 2026-12-21 5:20 PM - added: pinned share title bar with Save */
+    /* [ZeroLabs] 2026-12-21 5:50 PM - edited: compact share header, logo only */
     .share-mode #addBookmarkModal .modal-header {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      gap: clamp(8px, 3.4vw, 12px);
-      padding: 12px 16px;
-      background: var(--md-sys-color-surface);
+      justify-content: center;
+      padding: 10px 16px 0;
+      border-bottom: none;
     }
-    .modal-header-save {
+    .share-mode #addBookmarkModal .modal-header-title {
+      flex: 0 0 auto;
+    }
+    .share-mode #addBookmarkModal .modal-header-icon {
+      width: 28px;
+      height: 28px;
+    }
+    /* The title names the dialog for screen readers, so it is hidden from view only */
+    .share-mode #addBookmarkModal .modal-header h3 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* The pinned Cancel button closes the window */
+    .share-mode #addBookmarkModal .modal-close {
       display: none;
     }
-    .share-mode .modal-header-save {
-      display: flex;
-      flex-shrink: 0;
-      padding: 9px clamp(8px, 4vw, 16px);
-      font-size: 14px;
+    .share-mode #addBookmarkModal .modal-body {
+      padding-top: 6px;
+    }
+
+    /* [ZeroLabs] 2026-12-21 5:49 PM - added: pinned share window Cancel and Save */
+    .share-mode #addBookmarkModal .modal-footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--md-sys-color-surface);
+    }
+    .share-mode #addBookmarkModal .modal-footer .btn {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 36px;
+      justify-content: center;
+      padding: 0 6px;
+      box-sizing: border-box;
+      font-size: 11.25px;
+      white-space: nowrap;
+    }
+    /* The pinned buttons would cover a status line scrolled to the window's edge */
+    .share-mode #addBookmarkStatus {
+      scroll-margin-bottom: 68px;
     }
 
     .modal-close {
@@ -4912,8 +4935,6 @@
           <img id="addBookmarkModalIcon" class="modal-header-icon" src="icons/bookmark-48.png" alt="" aria-hidden="true">
           <h3 id="addBookmarkModalTitle">Add New Bookmark</h3>
         </div>
-        <!-- [ZeroLabs] 2026-12-21 5:20 PM - added: share window Save in title bar -->
-        <button type="button" class="btn btn-primary folder-picker-save modal-header-save" id="addBookmarkModalHeaderSave" data-mirrors-save="addBookmarkModalSave">Save</button>
         <button class="modal-close" id="addBookmarkModalClose" aria-label="Close dialog">×</button>
       </div>
       <div class="modal-body">
