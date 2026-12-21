@@ -2218,6 +2218,28 @@
       border-color: var(--md-sys-color-primary);
     }
 
+    /* [ZeroLabs] 2026-12-21 5:59 PM - added: share window toggle is symbol only */
+    /* The tap area is 40 x 40. The negative margins keep the row height and put
+       the symbol's right edge in line with the folder box. */
+    .share-mode .folder-search-toggle {
+      width: 40px;
+      height: 40px;
+      margin: -12px -8px -12px 0;
+      border: none;
+      background: none;
+      box-shadow: none;
+      color: var(--md-sys-color-primary);
+      transform: none;
+    }
+    .share-mode .folder-search-toggle svg {
+      width: 24px;
+      height: 24px;
+    }
+    .share-mode .folder-search-toggle:active {
+      opacity: 0.6;
+      transform: scale(0.9);
+    }
+
     /* [ZeroLabs] 2026-11-17 5:32 PM - added: a dialog cannot save until a folder is picked */
     .folder-picker-save:disabled {
       opacity: 0.45;
@@ -3208,18 +3230,18 @@
       display: block;
     }
 
-    /* [ZeroLabs] 2026-12-21 5:50 PM - edited: compact share header, logo only */
+    /* [ZeroLabs] 2026-12-21 5:57 PM - edited: compact share header, logo only */
     .share-mode #addBookmarkModal .modal-header {
       justify-content: center;
-      padding: 10px 16px 0;
+      padding: 8px 16px 0;
       border-bottom: none;
     }
     .share-mode #addBookmarkModal .modal-header-title {
       flex: 0 0 auto;
     }
     .share-mode #addBookmarkModal .modal-header-icon {
-      width: 28px;
-      height: 28px;
+      width: 45px;
+      height: 45px;
     }
     /* The title names the dialog for screen readers, so it is hidden from view only */
     .share-mode #addBookmarkModal .modal-header h3 {
@@ -3234,8 +3256,10 @@
     .share-mode #addBookmarkModal .modal-close {
       display: none;
     }
+    /* The Title label is at the left and the logo is centered, so they share a row */
     .share-mode #addBookmarkModal .modal-body {
-      padding-top: 6px;
+      margin-top: -14px;
+      padding-top: 0;
     }
 
     /* [ZeroLabs] 2026-12-21 5:49 PM - added: pinned share window Cancel and Save */
@@ -4932,7 +4956,7 @@
       <!-- [ZeroLabs] 2026-08-09 1:43 PM - edited: BMZ branding in share window title bar -->
       <div class="modal-header">
         <div class="modal-header-title">
-          <img id="addBookmarkModalIcon" class="modal-header-icon" src="icons/bookmark-48.png" alt="" aria-hidden="true">
+          <img id="addBookmarkModalIcon" class="modal-header-icon" src="icons/bookmark-96.png" alt="" aria-hidden="true">
           <h3 id="addBookmarkModalTitle">Add New Bookmark</h3>
         </div>
         <button class="modal-close" id="addBookmarkModalClose" aria-label="Close dialog">×</button>
