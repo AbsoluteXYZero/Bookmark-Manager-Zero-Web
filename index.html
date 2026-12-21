@@ -3220,6 +3220,25 @@
       flex-shrink: 0;
     }
 
+    /* [ZeroLabs] 2026-12-21 5:20 PM - added: pinned share title bar with Save */
+    .share-mode #addBookmarkModal .modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      gap: clamp(8px, 3.4vw, 12px);
+      padding: 12px 16px;
+      background: var(--md-sys-color-surface);
+    }
+    .modal-header-save {
+      display: none;
+    }
+    .share-mode .modal-header-save {
+      display: flex;
+      flex-shrink: 0;
+      padding: 9px clamp(8px, 4vw, 16px);
+      font-size: 14px;
+    }
+
     .modal-close {
       background: none;
       border: none;
@@ -4893,6 +4912,8 @@
           <img id="addBookmarkModalIcon" class="modal-header-icon" src="icons/bookmark-48.png" alt="" aria-hidden="true">
           <h3 id="addBookmarkModalTitle">Add New Bookmark</h3>
         </div>
+        <!-- [ZeroLabs] 2026-12-21 5:20 PM - added: share window Save in title bar -->
+        <button type="button" class="btn btn-primary folder-picker-save modal-header-save" id="addBookmarkModalHeaderSave" data-mirrors-save="addBookmarkModalSave">Save</button>
         <button class="modal-close" id="addBookmarkModalClose" aria-label="Close dialog">×</button>
       </div>
       <div class="modal-body">

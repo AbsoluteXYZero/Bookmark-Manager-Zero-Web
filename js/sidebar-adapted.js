@@ -6774,7 +6774,15 @@ function updateFolderPickerSaveButton(panel) {
 
   button.classList.add('folder-picker-save');
   const shareBlocked = button.dataset.shareBlocked === 'true';
-  button.disabled = !state.selectElement.value || shareBlocked;
+  setSaveButtonDisabled(button, !state.selectElement.value || shareBlocked);
+}
+
+/* [ZeroLabs] 2026-12-21 5:20 PM - added: title bar Save follows bottom Save */
+function setSaveButtonDisabled(button, disabled) {
+  button.disabled = disabled;
+
+  const headerButton = document.querySelector(`[data-mirrors-save="${button.id}"]`);
+  if (headerButton) headerButton.disabled = disabled;
 }
 
 /* [ZeroLabs] 2026-11-17 5:32 PM - added: website only, pick or redraw from outside the picker */
@@ -7798,6 +7806,7 @@ const shareFlow = {
   pullPromise: null,
   pullError: null,
   saved: false,
+  saveRequested: false,
   closing: false,
   /* [ZeroLabs] 2026-08-19 6:01 PM - added: captured deletion conflict */
   conflictDiff: null,
@@ -8041,6 +8050,12 @@ function setShareStatus(kind, stage, reason, actions = [], details = []) {
     actionsEl.appendChild(btn);
   });
   actionsEl.style.display = actions.length ? '' : 'none';
+
+  /* [ZeroLabs] 2026-12-21 5:20 PM - added: scroll to save results and choices */
+  // The status line is at the bottom of the window. After a tap on the title
+  // bar Save it can be out of view, and the save would look like it did nothing.
+  const needsAttention = shareFlow.saveRequested || actions.length > 0;
+  if (needsAttention) el.scrollIntoView({ block: 'nearest' });
 }
 
 function clearShareStatus() {
@@ -8069,7 +8084,7 @@ function setShareSaveEnabled(enabled) {
   saveBtn.dataset.shareBlocked = enabled ? 'false' : 'true';
   const folderSelect = document.getElementById('newBookmarkFolder');
   const hasPick = Boolean(folderSelect && folderSelect.value);
-  saveBtn.disabled = !enabled || !hasPick;
+  setSaveButtonDisabled(saveBtn, !enabled || !hasPick);
 }
 
 // Turn a thrown value into something worth showing the user
@@ -8493,6 +8508,10 @@ function finishShare(successMessage) {
 // Stage 2 wrapper: wait on the pull, write the bookmark, then push
 async function saveSharedBookmark(title, url, parentId) {
   setShareSaveEnabled(false);
+
+  /* [ZeroLabs] 2026-12-21 5:20 PM - added: show the current sync status */
+  shareFlow.saveRequested = true;
+  document.getElementById('addBookmarkStatus')?.scrollIntoView({ block: 'nearest' });
 
   try {
     // Wait for the background pull before touching the tree
@@ -12192,6 +12211,8 @@ function setupEventListeners() {
   addBookmarkModalClose.addEventListener('click', closeAddBookmarkModal);
   addBookmarkModalCancel.addEventListener('click', closeAddBookmarkModal);
   addBookmarkModalSave.addEventListener('click', saveNewBookmark);
+  /* [ZeroLabs] 2026-12-21 5:20 PM - added: title bar Save, same action */
+  document.getElementById('addBookmarkModalHeaderSave').addEventListener('click', saveNewBookmark);
   addBookmarkModalOverlay.addEventListener('click', closeAddBookmarkModal);
 
   addBookmarkModal.addEventListener('keydown', (e) => {
