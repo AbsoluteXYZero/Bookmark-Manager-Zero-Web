@@ -73,8 +73,8 @@ const browser = {
     // The website reached feature parity with the Chrome and Firefox extensions,
     // so it now shares their version number rather than carrying a separate line
     // that made the same release look like different software on each platform.
-    /* [ZeroLabs] 2026-11-17 7:47 PM - edited: version 6.7 to 6.8 */
-    getManifest: () => ({ version: '6.8' }),
+    /* [ZeroLabs] 2026-12-21 4:23 AM - edited: version 6.8 to 6.9 */
+    getManifest: () => ({ version: '6.9' }),
     getURL: (path) => path,
     sendMessage: async (message) => {
       // Web version doesn't have background scripts

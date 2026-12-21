@@ -1,6 +1,14 @@
 ## Changelog
 
-### v6.8 (Current)
+### v6.9 (Current)
+
+**Fixes:**
+- **Exported files contain your bookmarks again** - The HTML export on the website and in the Android app saved an empty file and reported success. If you made a backup there before this version, export it again. The browser extensions did not have this problem.
+- **Export checks its own file** - BMZ now confirms that every bookmark is in the file before it saves. If one is missing, the export stops with a message, and "back up, then replace" does not replace anything.
+- **Import works on the setup screen** - Importing a file from the menu before setup was finished ended in an error. It now starts local mode with your file. If the device already has saved bookmarks, nothing is changed.
+- **Empty files are refused** - An import of a file with no bookmarks now says so.
+
+### v6.8
 
 **Changes:**
 - **Long folder paths are easier to read** - In the folder search results, a path that only fits at a very small size now shows at full size and scrolls in a loop while you hover over its row, and while its row is picked. At rest it still fits on its line.
