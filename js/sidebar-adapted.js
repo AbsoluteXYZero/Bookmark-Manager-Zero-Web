@@ -12,6 +12,8 @@ import snippetAdapter from './storage/snippet-adapter.js';
 import storageAdapter from './storage/storage-adapter.js';
 import scannerService from './core/scanner.js';
 import { parseHTMLBookmarks } from './import-export/html-parser.js';
+/* [ZeroLabs] 2026-12-21 3:59 AM - added: the exporter that reads this site's tree */
+import { generateBookmarkHTML } from './import-export/html-exporter.js';
 /* [ZeroLabs] 2026-09-23 5:20 PM - added: exports must survive the Android WebView */
 import { saveFile } from './utils/file-save.js';
 import { encryptApiKey, decryptApiKey } from './utils/encryption.js';
@@ -9261,56 +9263,21 @@ async function openInNewTab() {
   }
 }
 
-// Convert bookmark tree to HTML format
-function bookmarksToHTML(bookmarkNodes, indent = 0) {
-  let html = '';
-  const indentStr = '    '.repeat(indent);
+/* [ZeroLabs] 2026-12-21 3:59 AM - removed: the extension's bookmarksToHTML and generateBookmarkHTML (see also: js/import-export/html-exporter.js) */
+// They read the browser API's array (tree[0].children), but this site's tree is { roots }, so
+// every export was an empty file that was reported as saved. html-exporter.js reads { roots }.
 
-  for (const node of bookmarkNodes) {
-    if (node.url) {
-      // It's a bookmark
-      const addDate = node.dateAdded ? Math.floor(node.dateAdded / 1000) : '';
-      html += `${indentStr}<DT><A HREF="${node.url}"${addDate ? ` ADD_DATE="${addDate}"` : ''}>${node.title || node.url}</A>\n`;
-    } else if (node.children) {
-      // It's a folder
-      const addDate = node.dateAdded ? Math.floor(node.dateAdded / 1000) : '';
-      html += `${indentStr}<DT><H3${addDate ? ` ADD_DATE="${addDate}"` : ''}>${node.title || 'Untitled Folder'}</H3>\n`;
-      html += `${indentStr}<DL><p>\n`;
-      html += bookmarksToHTML(node.children, indent + 1);
-      html += `${indentStr}</DL><p>\n`;
-    }
-  }
-
-  return html;
-}
-
-// Generate complete HTML bookmark file
-function generateBookmarkHTML(bookmarkTree) {
-  const timestamp = new Date().toISOString();
-  const date = new Date();
-
-  let html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
-<!-- This is an automatically generated file.
-     It will be read and overwritten.
-     DO NOT EDIT! -->
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
-<TITLE>Bookmarks</TITLE>
-<H1>Bookmarks</H1>
-<DL><p>
-`;
-
-  // Process the bookmark tree
-  // Firefox bookmark tree has a root node, we want to export its children
-  if (bookmarkTree && bookmarkTree.length > 0) {
-    const root = bookmarkTree[0];
-    if (root.children) {
-      html += bookmarksToHTML(root.children, 1);
-    }
-  }
-
-  html += `</DL><p>\n`;
-
-  return html;
+/* [ZeroLabs] 2026-12-21 4:01 AM - added: count for the export check */
+// syncManager.countBookmarksInTree also counts a damaged entry that has no URL. Such an entry
+// cannot be exported, and one of them must not block every backup.
+function countBookmarksWithUrl(tree) {
+  let count = 0;
+  const visit = (node) => {
+    if (node.url) count++;
+    (node.children || []).forEach(visit);
+  };
+  Object.values((tree && tree.roots) || {}).forEach(visit);
+  return count;
 }
 
 /* [ZeroLabs] 2026-11-04 12:53 PM - edited: HTML only, Cancel now cancels (see also: Chrome sidepanel.js, Firefox sidebar.js) */
@@ -9332,11 +9299,29 @@ async function exportBookmarks(askFirst = true) {
     // Export bookmark tree from bookmarkManager
     const data = bookmarkManager.getTree();
 
+    /* [ZeroLabs] 2026-12-21 3:59 AM - added: nothing to export is not a backup */
+    const expectedCount = countBookmarksWithUrl(data);
+    if (expectedCount === 0) {
+      alert('There are no bookmarks to export.');
+      return false;
+    }
+
     // Generate filename with timestamp
     const date = new Date().toISOString().split('T')[0];
 
     // Create HTML file
     const html = generateBookmarkHTML(data);
+
+    /* [ZeroLabs] 2026-12-21 3:59 AM - added: check the file before it counts as a backup */
+    // "Back up, then replace" clears the local bookmarks when this returns true, so an
+    // incomplete file must stop here.
+    const exportedCount = countBookmarksWithUrl(parseHTMLBookmarks(html));
+    if (exportedCount !== expectedCount) {
+      console.error(`Export check failed: ${exportedCount} of ${expectedCount} bookmarks in the file`);
+      alert(`Export failed. Only ${exportedCount} of ${expectedCount} bookmarks were in the file, so it was not saved.`);
+      return false;
+    }
+
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const filename = `bookmarks-${date}.html`;
 
@@ -9376,6 +9361,32 @@ async function exportBookmarks(askFirst = true) {
 /* [ZeroLabs] 2026-11-04 1:06 PM - added: app.js backup flows call this (see also: js/core/app.js) */
 window.exportBookmarks = exportBookmarks;
 
+/* [ZeroLabs] 2026-12-21 3:58 AM - added: import while the setup screen is open (see also: js/core/app.js) */
+// No list in memory does not mean no bookmarks on this device: a signed-out device still has its
+// saved ones. Starting local mode from a file replaces the list, so that is done only when
+// nothing is saved here.
+async function importBeforeSetup(file) {
+  const savedTree = await syncManager.loadLocalBookmarks();
+  if (syncManager.countBookmarksInTree(savedTree) > 0) {
+    alert(
+      'This device already has saved bookmarks.\n\n' +
+      'Finish setup first, then import the file. Nothing was changed.'
+    );
+    return;
+  }
+
+  const confirmed = confirm(
+    'Import bookmarks from file?\n\n' +
+    `File: ${file.name}\n\n` +
+    'Your bookmarks will be stored on this device only (local mode).\n' +
+    'You can connect GitLab later to sync them.\n\n' +
+    'Continue?'
+  );
+  if (!confirmed) return;
+
+  await window.app.startLocalModeFromFile(file);
+}
+
 // IMPORT BOOKMARKS: Import bookmarks from HTML files
 async function importBookmarks() {
   try {
@@ -9407,6 +9418,22 @@ async function importBookmarks() {
           parsedTree = parseHTMLBookmarks(content);
         } else {
           alert('Unsupported file format. Please select an HTML bookmark file.');
+          fileInput.value = ''; // Reset input
+          return;
+        }
+
+        /* [ZeroLabs] 2026-12-21 3:58 AM - added: refuse an empty file */
+        if (syncManager.countBookmarksInTree(parsedTree) === 0) {
+          alert(`${file.name} has no bookmarks in it.\n\nPlease choose another file.`);
+          fileInput.value = ''; // Reset input
+          return;
+        }
+
+        /* [ZeroLabs] 2026-12-21 3:58 AM - fixed: import from the setup screen */
+        // The list in memory is null until setup is finished, so the merge below failed with
+        // "Cannot read properties of null (reading 'roots')".
+        if (!bookmarkManager.getTree()) {
+          await importBeforeSetup(file);
           fileInput.value = ''; // Reset input
           return;
         }

@@ -203,6 +203,39 @@ class App {
     }
   }
 
+  /* [ZeroLabs] 2026-12-21 3:58 AM - added: one import path for a device with no list yet (see also: js/sidebar-adapted.js) */
+  /**
+   * Make an HTML bookmark file the bookmark list, switch to local mode, and open the main app.
+   * Used by the setup screen and by the general import when no list exists. It REPLACES the
+   * list, so a caller must not use it over bookmarks the user has not agreed to replace.
+   */
+  async startLocalModeFromFile(file) {
+    if (!file.name.endsWith('.html')) {
+      throw new Error('Unsupported file format. Please use an .html file.');
+    }
+
+    const bookmarks = await importFromHTML(file);
+
+    // An empty export is a valid file. Without this check it opened an empty app in silence,
+    // which looked like a failed import.
+    if (syncManager.countBookmarksInTree(bookmarks) === 0) {
+      throw new Error(`${file.name} has no bookmarks in it. Please choose another file.`);
+    }
+
+    // Store bookmarks in local storage
+    await bookmarkManager.replaceTree(bookmarks);
+
+    // Store a flag indicating local mode (IndexedDB is source of truth, localStorage is cache)
+    await authManager.storePreference('syncProvider', 'local');
+    await dbManager.put('settings', { key: 'bmz_local_mode', value: true });
+    await dbManager.put('settings', { key: 'bmz_mode_chosen', value: true });
+    safeLocalStorage.setItem('bmz_local_mode', 'true');
+    safeLocalStorage.setItem('bmz_mode_chosen', 'true');
+
+    // Show success and load main app
+    await this.showMainApp();
+  }
+
   /**
    * Check if user is authenticated
    */
@@ -446,28 +479,8 @@ class App {
           selectFileBtn.textContent = 'Importing...';
           localModeFileInput.disabled = true;
 
-          // const text = await file.text();
-          let bookmarks;
-
-          /* [ZeroLabs] 2026-11-04 12:53 PM - removed: JSON import (see also: js/sidebar-adapted.js) */
-          if (file.name.endsWith('.html')) {
-            bookmarks = await importFromHTML(file);
-          } else {
-            throw new Error('Unsupported file format. Please use an .html file.');
-          }
-
-          // Store bookmarks in local storage
-          await bookmarkManager.replaceTree(bookmarks);
-
-          // Store a flag indicating local mode (IndexedDB is source of truth, localStorage is cache)
-          await authManager.storePreference('syncProvider', 'local');
-          await dbManager.put('settings', { key: 'bmz_local_mode', value: true });
-          await dbManager.put('settings', { key: 'bmz_mode_chosen', value: true });
-          safeLocalStorage.setItem('bmz_local_mode', 'true');
-          safeLocalStorage.setItem('bmz_mode_chosen', 'true');
-
-          // Show success and load main app
-          await this.showMainApp();
+          /* [ZeroLabs] 2026-12-21 3:58 AM - edited: import moved to startLocalModeFromFile */
+          await this.startLocalModeFromFile(file);
 
         } catch (error) {
           console.error('Import failed:', error);

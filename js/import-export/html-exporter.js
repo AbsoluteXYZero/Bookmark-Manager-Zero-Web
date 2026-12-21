@@ -16,12 +16,12 @@ function bookmarksToHTML(bookmarkNodes, indent = 0) {
     if (node.url) {
       // It's a bookmark
       const addDate = node.dateAdded ? Math.floor(node.dateAdded / 1000) : '';
-      const title = escapeHtml(node.title || node.url);
+      const title = escapeHtml(node.title || node.name || node.url);
       html += `${indentStr}<DT><A HREF="${escapeHtml(node.url)}"${addDate ? ` ADD_DATE="${addDate}"` : ''}>${title}</A>\n`;
     } else if (node.children) {
       // It's a folder
       const addDate = node.dateAdded ? Math.floor(node.dateAdded / 1000) : '';
-      const title = escapeHtml(node.title || 'Untitled Folder');
+      const title = escapeHtml(node.title || node.name || 'Untitled Folder');
       html += `${indentStr}<DT><H3${addDate ? ` ADD_DATE="${addDate}"` : ''}>${title}</H3>\n`;
       html += `${indentStr}<DL><p>\n`;
       html += bookmarksToHTML(node.children, indent + 1);
@@ -38,7 +38,8 @@ function bookmarksToHTML(bookmarkNodes, indent = 0) {
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
-  return div.innerHTML;
+  /* [ZeroLabs] 2026-12-21 3:59 AM - fixed: a quote in a URL ended the HREF early */
+  return div.innerHTML.replace(/"/g, '&quot;');
 }
 
 /**
