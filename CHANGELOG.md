@@ -1,6 +1,14 @@
 ## Changelog
 
-### v6.9 (Current)
+### v7.0 (Current)
+
+**Changes:**
+- **Typing in the search box is no longer delayed** - On large libraries, each letter could take a while to appear, because every letter redrew the full list first. BMZ now waits for a short pause in your typing, then shows the results. Long result lists fill in from the top while you keep typing.
+- **Folder pickers open at the picked folder** - When a folder is already picked, the folder tree now opens with that folder at the top of the box, or as close to the top as the list allows.
+- **A simpler Android share window** - The Cancel and Save buttons now stay in view at the bottom of the window, and the header is only the BMZ logo. After you tap Save, the window scrolls to the save status.
+- **Clearer folder tree icon** - The button that switches a folder picker back to the tree has a redrawn icon.
+
+### v6.9
 
 **Fixes:**
 - **Exported files contain your bookmarks again** - The HTML export on the website and in the Android app saved an empty file and reported success. If you made a backup there before this version, export it again. The browser extensions did not have this problem.

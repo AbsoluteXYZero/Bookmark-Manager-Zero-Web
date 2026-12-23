@@ -3433,23 +3433,9 @@ class App {
 
     // Search input
     const searchInput = document.getElementById('searchInput');
-    if (searchInput) {
-      // Debounce search to avoid full tree traversal on every keystroke
-      let searchDebounceTimer;
-      searchInput.addEventListener('input', (e) => {
-        clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = setTimeout(() => {
-          // Update search term globally for sidebar-adapted.js
-          if (window.searchTerm !== undefined) {
-            window.searchTerm = e.target.value;
-          }
-          // Use the global renderBookmarks function from sidebar-adapted.js
-          if (window.renderBookmarks) {
-            window.renderBookmarks();
-          }
-        }, 300); // Wait 300ms after user stops typing
-      });
-    }
+    /* [ZeroLabs] 2026-12-23 12:11 PM - removed: second search handler (see also: js/sidebar-adapted.js) */
+    // sidebar-adapted.js handles the input. The handler here drew the same
+    // results a second time, 300 ms after the last keystroke.
 
     // Add bookmark button
     const addBookmarkBtn = document.getElementById('addBookmarkBtn');

@@ -73,8 +73,8 @@ const browser = {
     // The website reached feature parity with the Chrome and Firefox extensions,
     // so it now shares their version number rather than carrying a separate line
     // that made the same release look like different software on each platform.
-    /* [ZeroLabs] 2026-12-21 4:23 AM - edited: version 6.8 to 6.9 */
-    getManifest: () => ({ version: '6.9' }),
+    /* [ZeroLabs] 2026-12-23 12:13 PM - edited: version 6.9 to 7.0 */
+    getManifest: () => ({ version: '7.0' }),
     getURL: (path) => path,
     sendMessage: async (message) => {
       // Web version doesn't have background scripts
@@ -1920,7 +1920,12 @@ function isValidCache(cached) {
 }
 
 // Restore cached bookmark statuses from persistent storage
+/* [ZeroLabs] 2026-12-23 12:11 PM - edited: returns the newly loaded count */
+// The count leaves out whitelisted bookmarks that already had their status. A
+// search redraws on a count above zero, so a status that is set again on every
+// call must not count, or the redraw would repeat for ever.
 async function restoreCachedBookmarkStatuses() {
+  let newStatusCount = 0;
   try {
     // Load both caches from storage
     const result = await safeStorage.get(['linkStatusCache', 'safetyStatusCache']);
@@ -1937,6 +1942,8 @@ async function restoreCachedBookmarkStatuses() {
           try {
             const hostname = new URL(node.url).hostname;
             if (whitelistedUrls.has(hostname)) {
+              const wasMarked = node.safetyStatus === 'safe' && node.safetySources?.includes('Whitelisted by user');
+              if (!wasMarked) newStatusCount++;
               node.safetyStatus = 'safe';
               node.safetySources = ['Whitelisted by user'];
               node.linkStatus = node.linkStatus || 'unknown'; // Keep existing link status if present
@@ -1952,6 +1959,7 @@ async function restoreCachedBookmarkStatuses() {
             if (linkCached && isValidCache(linkCached)) {
               node.linkStatus = linkCached.result;
               restored++;
+              if (node.linkStatus) newStatusCount++;
             }
           }
 
@@ -1962,6 +1970,7 @@ async function restoreCachedBookmarkStatuses() {
               node.safetyStatus = safetyCached.result?.status || safetyCached.result;
               node.safetySources = safetyCached.result?.sources || [];
               restored++;
+              if (node.safetyStatus) newStatusCount++;
             }
           }
         }
@@ -1977,6 +1986,7 @@ async function restoreCachedBookmarkStatuses() {
   } catch (error) {
     console.error('[Cache Restore] Error restoring cached statuses:', error);
   }
+  return newStatusCount;
 }
 
 // Load bookmarks from Firefox API
@@ -2531,8 +2541,89 @@ async function openBookmarkUrl(url, openInNewTab = false) {
   }
 }
 
+/* [ZeroLabs] 2026-12-23 12:11 PM - added: delayed, batched search result drawing (see also: Chrome sidepanel.js, Firefox sidebar.js) */
+// Every keystroke used to redraw the whole list before the browser could show
+// the typed letter. The first letters match most of a library, because the URL is
+// searched too, and each row costs an HTML parse and about ten listeners. The
+// draw now waits for a pause in typing and adds the rows in short batches, so a
+// keystroke can always get in between two batches and cancel the rest.
+const SEARCH_RENDER_DELAY_MS = 150;
+const SEARCH_BATCH_TIME_MS = 12;
+
+let searchRenderTimer = null;
+let searchBatchTimer = null;
+let searchBatchJobs = [];
+let isBatchedRender = false;
+
+function cancelPendingSearchRender() {
+  clearTimeout(searchRenderTimer);
+  clearTimeout(searchBatchTimer);
+  searchRenderTimer = null;
+  searchBatchTimer = null;
+  searchBatchJobs = [];
+}
+
+function scheduleSearchRender() {
+  cancelPendingSearchRender();
+  searchRenderTimer = setTimeout(renderSearchResults, SEARCH_RENDER_DELAY_MS);
+}
+
+// Draws the cards and the root folders at once. The contents of open folders go
+// into searchBatchJobs (see createFolderElement) and are drawn by the batches.
+function renderSearchResults() {
+  isBatchedRender = true;
+  try {
+    renderBookmarks();
+  } finally {
+    isBatchedRender = false;
+  }
+
+  // The last job is drawn first, so reverse the root folders to start at the top
+  searchBatchJobs.reverse();
+  drawSearchBatch();
+}
+
+function drawSearchBatch() {
+  searchBatchTimer = null;
+  const deadline = performance.now() + SEARCH_BATCH_TIME_MS;
+
+  isBatchedRender = true;
+  try {
+    while (searchBatchJobs.length > 0 && performance.now() < deadline) {
+      const job = searchBatchJobs[searchBatchJobs.length - 1];
+      if (job.nextIndex >= job.nodes.length) {
+        searchBatchJobs.pop();
+        continue;
+      }
+
+      const node = job.nodes[job.nextIndex];
+      job.nextIndex += 1;
+      // An open subfolder adds its own job on top, so its rows come next
+      renderNodes([node], job.container);
+    }
+  } finally {
+    isBatchedRender = false;
+  }
+
+  if (searchBatchJobs.length > 0) {
+    searchBatchTimer = setTimeout(drawSearchBatch, 0);
+  }
+}
+
+// The cached statuses arrive after the rows are drawn. Draw again only when some
+// were missing. A search that is still waiting to draw will show them anyway.
+async function loadStatusesForSearchResults() {
+  const newStatusCount = await restoreCachedBookmarkStatuses();
+  const isSearchWaiting = searchRenderTimer !== null;
+  if (newStatusCount > 0 && searchTerm && !isSearchWaiting) {
+    renderSearchResults();
+  }
+}
+
 // Render bookmarks
 function renderBookmarks() {
+  cancelPendingSearchRender();
+
   /* [ZeroLabs] 2026-11-04 11:54 AM - added: apply expansion to new results (see also: Chrome sidepanel.js, Firefox sidebar.js) */
   syncSearchFolderView();
 
@@ -2544,7 +2635,8 @@ function renderBookmarks() {
 
   // Ensure cached statuses are loaded for search results
   if (isSearching) {
-    restoreCachedBookmarkStatuses();
+    /* [ZeroLabs] 2026-12-23 12:11 PM - edited: redraw when statuses arrive */
+    loadStatusesForSearchResults();
   }
 
   if (filtered.length === 0 && hasSeenSetupCard) {
@@ -3606,7 +3698,12 @@ function createFolderElement(folder) {
   // Render children if expanded
   if (isExpanded && folder.children) {
     const childContainer = folderDiv.querySelector('.folder-children');
-    renderNodes(folder.children, childContainer, folder.id);
+    /* [ZeroLabs] 2026-12-23 12:11 PM - edited: search results queue their rows */
+    if (isBatchedRender) {
+      searchBatchJobs.push({ nodes: folder.children, container: childContainer, nextIndex: 0 });
+    } else {
+      renderNodes(folder.children, childContainer, folder.id);
+    }
   }
 
   return folderDiv;
@@ -11061,7 +11158,8 @@ function setupEventListeners() {
       searchInput.addEventListener('input', (e) => {
         searchTerm = e.target.value;
         updateSearchClear();
-        renderBookmarks();
+        /* [ZeroLabs] 2026-12-23 12:11 PM - edited: draw after a typing pause */
+        scheduleSearchRender();
       });
 
       if (searchClear) {

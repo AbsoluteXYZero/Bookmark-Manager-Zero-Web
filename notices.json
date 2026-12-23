@@ -74,5 +74,19 @@
     "version": "6.8",
     "targets": ["website"],
     "message": "Versions 6.7 and 6.8 are here.\n\n• The add bookmark dialog now uses the same folder tree as the other dialogs, in the browser and in the Android share window. The drop-down list and the share window's tap-to-open tree are gone.\n• Every folder picker can now search. In the add bookmark, add folder, move and bulk move dialogs, click the search button next to the folder label, then type part of a folder name. Each result shows the full folder path.\n• Turn on the Titles or URLs chip to find a folder by the bookmarks inside it. Each folder with a match opens and lists only the matching bookmarks.\n• Click the arrow on a folder result to see the bookmarks inside it, or use the Expand All button to open every result at once. Long lists show a Show more button at the end.\n• BMZ remembers whether you used the tree or the search last, and which chips were on.\n• The save button stays greyed out until a folder is picked. In search mode, no folder is picked until you choose a result or a Recently saved to chip.\n• Recently saved to now includes a chip for your most recent folder.\n• The folder box keeps the same height, so the save button never moves.\n• A long folder path that only fits at a very small size now shows at full size and scrolls in a loop while you hover over its row, and while its row is picked.\n• Hover over a folder result to see its full path in a tooltip, or over a bookmark under an open folder to see its full title and URL."
+  },
+  {
+    "id": 15,
+    "date": "December 23, 2026",
+    "version": "7.0",
+    "targets": ["chrome", "firefox"],
+    "message": "Version 7.0 is here. These notes also cover version 6.9.\n\n• Typing in the search box is no longer delayed on large libraries. BMZ now waits for a short pause in your typing, then shows the results. Long result lists fill in from the top.\n• When a folder is already picked, the folder tree in the add and move dialogs now opens at that folder.\n• Exported files now keep every title. Before, a title with special characters, such as <div>, could lose part of its text when you imported the file, and the bookmarks after it could be lost or moved. If you have a backup file from an earlier version, export a new one."
+  },
+  {
+    "id": 16,
+    "date": "December 23, 2026",
+    "version": "7.0",
+    "targets": ["website"],
+    "message": "Version 7.0 is here. These notes also cover version 6.9.\n\n• Important: export your bookmarks again if you made a backup file here or in the Android app before version 6.9. Those exports could save an empty file and still report success. This is fixed, and BMZ now checks that every bookmark is in the file before it saves.\n• Typing in the search box is no longer delayed on large libraries. BMZ now waits for a short pause in your typing, then shows the results. Long result lists fill in from the top.\n• In the Android share window, the Cancel and Save buttons now stay in view at the bottom, and the header is simpler. After you tap Save, the window scrolls to the save status.\n• When a folder is already picked, the folder tree in the add and move dialogs now opens at that folder.\n• Importing a file from the menu before setup is finished now works. It starts local mode with your file. If the device already has saved bookmarks, nothing is changed.\n• An import of a file with no bookmarks now tells you so.\n• The link checker moved from Val.town to Supabase, because Val.town is shutting down. The privacy policy now lists every outside service that the website uses."
   }
 ]
